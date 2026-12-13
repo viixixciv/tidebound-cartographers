@@ -22,7 +22,7 @@ export function renderHeader(state, map) {
       <p>${map.name} · ${map.subtitle}</p>
     </div>
     <div class="objective">
-      <strong>Objective: light ${lit}/${state.lighthouses.length} beacons</strong>
+      <strong>Objective: light all ${state.lighthouses.length} beacons — ${lit} lit</strong>
       <span>Defeat or shove each guard, then lock the beacon. Map ends turn ${state.turnLimit}. Chart ${chartIndex(state.mapId) + 1}/5 of the campaign.</span>
     </div>
     <div class="turn-clock">

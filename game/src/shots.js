@@ -28,6 +28,7 @@ function placeFoes(state, specs) {
 // move tiles and foe intents fill the frame. One readable dilemma.
 export function coverShotState() {
   const state = createGame('standard', 1, ['swift-boots']);
+  state.campaignScore = 1680; // tutorial chart banked; atlas/end shots share this figure
   state.turn = 4;
   state.phaseHistory = [{turn:1,phaseId:'low'},{turn:2,phaseId:'low'},{turn:3,phaseId:'rising'}];
   state.phaseId = 'rising';
@@ -35,6 +36,7 @@ export function coverShotState() {
   state.holdUsedCycle = true;
   state.phaseExtendedByToken = true;
   state.damageTaken = 3; // = HP lost by the visible crew (Warden -2, Ranger -1)
+  state.campaignScore = 1680; // tutorial chart banked, same in atlas/end shots
   state.lighthouses[2].locked = true;
   place(state, 'warden', 5, 4, 8);
   place(state, 'surveyor', 5, 5, 6);
@@ -92,8 +94,7 @@ export function phaseShotState() {
 // owned upgrades and the next 1-of-3 offer — the campaign's breadth
 // in one frame, live board behind it.
 export function atlasShotState() {
-  const { state } = coverShotState();
-  state.campaignScore = 3450;
+  const { state } = coverShotState(); // campaignScore 1680 inherited — same figure as cover/end
   return { state, hover: null, cursor: { x: 5, y: 4 }, atlas: true };
 }
 
