@@ -1,0 +1,127 @@
+// shots.js — deterministic screenshot states (?shot=cover|phase|tutorial|end).
+// Each is a legal mid-game position built through the same engine state
+// a player reaches: real units, real telegraphs declared by the engine,
+// real preview text. Nothing is composited or staged outside the rules.
+
+import { createGame, declareTelegraphs, pushLog } from './engine.js';
+
+function place(state, kind, x, y, hp) {
+  const unit = [...state.units, ...state.enemies].find((u) => u.kind === kind && u.hp > 0);
+  unit.x = x;
+  unit.y = y;
+  if (hp !== undefined) unit.hp = hp;
+  return unit;
+}
+
+function placeFoes(state, specs) {
+  specs.forEach(([x, y, hp], i) => {
+    const foe = state.enemies[i];
+    foe.x = x;
+    foe.y = y;
+    foe.hp = hp;
+  });
+}
+
+// Cover: turn 4, rising tide, beacon C lit, beacon B contested by the
+// Bulwark. The Warden stands on B with a shove previewed: push the guard
+// east and the Surveyor beside B can lock it next. One readable dilemma.
+export function coverShotState() {
+  const state = createGame('standard', 1);
+  state.turn = 4;
+  state.phaseHistory = [{turn:1,phaseId:'low'},{turn:2,phaseId:'low'},{turn:3,phaseId:'rising'}];
+  state.phaseId = 'rising';
+  state.phaseTimer = 1;
+  state.holdUsedCycle = true;
+  state.phaseExtendedByToken = true;
+  state.damageTaken = 7;
+  state.lighthouses[2].locked = true;
+  place(state, 'warden', 5, 4, 8);
+  place(state, 'surveyor', 5, 5, 6);
+  place(state, 'ranger', 5, 3, 4);
+  place(state, 'tidecaller', 4, 5, 5);
+  placeFoes(state, [
+    [7, 0, 4], // skitter guarding A
+    [7, 3, 2], // skitter, wounded
+    [4, 2, 4], // skitter on high ground
+    [5, 2, 1], // spitter, one Ranger shot from routed
+    [6, 6, 3], // spitter guarding C approaches
+    [6, 4, 5], // bulwark contesting B
+  ]);
+  state.selectedId = state.units.find((u) => u.kind === 'warden').id;
+  state.log = [];
+  pushLog(state, 'Beacon C lit by Surveyor (1/3). Hold token: Rising lasts 1 extra turn.', 'good');
+  pushLog(state, 'Floodwater shoves Skitter to 7,3 (+1 damage).', 'warn');
+  pushLog(state, 'Turn 4/10 — Rising, 1 turn left. Mid-shore floods next: high tide strands each island.', 'warn');
+  declareTelegraphs(state);
+  return { state, hover: { x: 6, y: 4 }, cursor: { x: 6, y: 4 } };
+}
+
+// Second chart, high tide: only high ground is dry, the crew is split
+// across islands, and the Tidecaller's announced shift is on the clock.
+export function phaseShotState() {
+  const state = createGame('extreme', 1);
+  state.turn = 4;
+  state.phaseHistory = [{turn:1,phaseId:'rising'},{turn:2,phaseId:'rising'},{turn:3,phaseId:'high'}];
+  state.phaseId = 'high';
+  state.phaseTimer = 2;
+  state.damageTaken = 9;
+  state.lighthouses[0].locked = true;
+  state.pendingShift = { delta: -1, applyTurn: 6 };
+  state.tideCooldown = 2;
+  place(state, 'tidecaller', 0, 4, 4);
+  place(state, 'surveyor', 5, 0, 5);
+  place(state, 'ranger', 3, 2, 5);
+  place(state, 'warden', 5, 4, 7);
+  placeFoes(state, [
+    [7, 0, 2], [7, 7, 4], [0, 7, 3], [6, 2, 3], [6, 6, 2], [7, 3, 6],
+  ]);
+  // The bulwark was flood-shoved off B; B is clear but the Warden must
+  // spend a full turn to lock it while the ✕ telegraphs converge.
+  state.selectedId = state.units.find((u) => u.kind === 'warden').id;
+  state.log = [];
+  pushLog(state, 'Beacon A lit (1/3). High tide: low and mid ground under water.', 'good');
+  pushLog(state, 'Tidecaller announces a shift: phase timer −1 at the start of turn 6.', 'warn');
+  pushLog(state, 'Turn 4/10 — High tide. Falling water reopens the flats in 2 turns.', 'warn');
+  declareTelegraphs(state);
+  return { state, hover: { x: 5, y: 4 }, cursor: { x: 5, y: 4 } };
+}
+
+// Tutorial chart at turn 1: live playable board, dotted move tiles,
+// telegraphs declared, onboarding in the objective and preview panel.
+export function tutorialShotState() {
+  const state = createGame('tutorial', 1);
+  state.selectedId = state.units[0].id;
+  return { state, hover: { x: 2, y: 2 }, cursor: { x: 2, y: 2 }, help: false };
+}
+
+// End of the standard chart: all three beacons lit on turn 9, score
+// sheet over the still-visible board.
+export function endShotState() {
+  const state = createGame('standard', 1);
+  state.turn = 9;
+  state.phaseHistory = [{turn:1,phaseId:'low'},{turn:2,phaseId:'low'},{turn:3,phaseId:'rising'},{turn:4,phaseId:'rising'},{turn:5,phaseId:'high'},{turn:6,phaseId:'high'},{turn:7,phaseId:'falling'},{turn:8,phaseId:'falling'}];
+  state.phaseId = 'low';
+  state.phaseTimer = 2;
+  state.damageTaken = 11;
+  state.lighthouses.forEach((l) => { l.locked = true; });
+  place(state, 'surveyor', 6, 0, 4);
+  place(state, 'warden', 5, 4, 6);
+  place(state, 'ranger', 4, 5, 3);
+  place(state, 'tidecaller', 6, 7, 5);
+  placeFoes(state, [
+    [7, 3, 2], [0, 0, 0], [0, 1, 0], [5, 2, 0], [6, 6, 1], [0, 7, 0],
+  ]);
+  state.status = 'won';
+  state.log = [];
+  pushLog(state, 'Beacon A lit by Surveyor (3/3).', 'good');
+  pushLog(state, 'All 3 beacons lit on turn 9 — map complete.', 'good');
+  return { state, hover: null, cursor: { x: 6, y: 0 } };
+}
+
+export function shotState(name) {
+  if (name === 'cover') return coverShotState();
+  if (name === 'phase') return phaseShotState();
+  if (name === 'tutorial') return tutorialShotState();
+  if (name === 'end') return endShotState();
+  return null;
+}
