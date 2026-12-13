@@ -33,7 +33,7 @@ export function coverShotState() {
   state.phaseTimer = 1;
   state.holdUsedCycle = true;
   state.phaseExtendedByToken = true;
-  state.damageTaken = 7;
+  state.damageTaken = 3; // = HP lost by the visible crew (Warden -2, Ranger -1)
   state.lighthouses[2].locked = true;
   place(state, 'warden', 5, 4, 8);
   place(state, 'surveyor', 5, 5, 6);
@@ -64,7 +64,7 @@ export function phaseShotState() {
   state.phaseHistory = [{turn:1,phaseId:'rising'},{turn:2,phaseId:'rising'},{turn:3,phaseId:'high'}];
   state.phaseId = 'high';
   state.phaseTimer = 2;
-  state.damageTaken = 9;
+  state.damageTaken = 5; // = HP lost by the visible crew (Warden -3, Surveyor -1, Tidecaller -1)
   state.lighthouses[0].locked = true;
   state.pendingShift = { delta: -1, applyTurn: 6 };
   state.tideCooldown = 2;
@@ -102,7 +102,7 @@ export function endShotState() {
   state.phaseHistory = [{turn:1,phaseId:'low'},{turn:2,phaseId:'low'},{turn:3,phaseId:'rising'},{turn:4,phaseId:'rising'},{turn:5,phaseId:'high'},{turn:6,phaseId:'high'},{turn:7,phaseId:'falling'},{turn:8,phaseId:'falling'}];
   state.phaseId = 'low';
   state.phaseTimer = 2;
-  state.damageTaken = 11;
+  state.damageTaken = 8; // = HP lost by the visible crew (Warden -4, Surveyor -2, Ranger -2)
   state.lighthouses.forEach((l) => { l.locked = true; });
   place(state, 'surveyor', 6, 0, 4);
   place(state, 'warden', 5, 4, 6);
