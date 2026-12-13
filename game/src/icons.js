@@ -1,7 +1,7 @@
 // icons.js — original inline-SVG silhouettes, one per class, drawn in
 // code so the game ships no image assets and stays fully offline.
 // Each class reads by shape first, colour second: tripod, bow, shield,
-// wave-staff against crab, spitter-sac and armoured shell.
+// wave-staff against crab, spitter-sac, lancer, mortar and armoured shell.
 
 const PATHS = {
   surveyor: `
@@ -33,6 +33,14 @@ const PATHS = {
     <path d="M15 38 Q16 20 24 15 Q32 20 33 38 M7 29 H41" fill="none" stroke-width="2.8"/>
     <circle cx="18" cy="24" r="2" fill="currentColor" stroke="none"/>
     <circle cx="30" cy="24" r="2" fill="currentColor" stroke="none"/>`,
+  lancer: `
+    <path d="M10 42 L34 8 M34 8 L28 9 M34 8 L33 15" fill="none" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M14 34 Q24 28 34 34 L32 42 H16 Z" fill="currentColor" fill-opacity="0.3" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="24" cy="24" r="2.4" fill="currentColor" stroke="none"/>`,
+  mortar: `
+    <path d="M18 40 L30 14 L38 18 L28 42 Z" fill="currentColor" fill-opacity="0.3" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="36" cy="9" r="4" fill="none" stroke-width="3"/>
+    <path d="M12 43 H40 M16 43 L20 36 M34 43 L30 36" fill="none" stroke-width="3.2" stroke-linecap="round"/>`,
   lighthouse: `
     <path d="M19 44 L22 18 H26 L29 44 Z" fill="currentColor" fill-opacity="0.85" stroke="none"/>
     <path d="M17 30 H31 M18.5 37 H29.5" stroke="#123" stroke-width="2.6"/>

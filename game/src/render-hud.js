@@ -1,14 +1,16 @@
 // render-hud.js — everything around the board: objective banner, tide
-// timeline, turn-order strip, crew cards, preview panel, event log and
-// the end-of-map score sheet (board still visible behind it).
+// timeline, turn-order strip, foe-intent panel, crew cards, upgrade
+// strip, preview panel, event log, campaign atlas and the end-of-map
+// score sheet with its upgrade choice (board visible behind it).
 
 import { classOf, rangeLabel } from './classes.js';
 import {
-  canLock, lighthouseContested, lockedCount, runningScore, scoreBreakdown,
-  selectedUnit, tideTimeline, turnsUntilFlood,
+  canLock, lighthouseContested, lockedCount, positionalDamage, runningScore,
+  scoreBreakdown, selectedUnit, tideTimeline, turnsUntilFlood, unitAt,
 } from './engine.js';
 import { iconSvg } from './icons.js';
-import { MAPS, phaseById } from './maps.js';
+import { MAPS, chartIndex, mapTabLabel, nextMapId, phaseById } from './maps.js';
+import { upgradeById, upgradeOffer } from './upgrades.js';
 
 export function renderHeader(state, map) {
   const phase = phaseById(state.phaseId);
@@ -21,7 +23,7 @@ export function renderHeader(state, map) {
     </div>
     <div class="objective">
       <strong>Objective: light ${lit}/${state.lighthouses.length} beacons</strong>
-      <span>Defeat or shove each guard, then lock the beacon. Map ends turn ${state.turnLimit}.</span>
+      <span>Defeat or shove each guard, then lock the beacon. Map ends turn ${state.turnLimit}. Chart ${chartIndex(state.mapId) + 1}/5 of the campaign.</span>
     </div>
     <div class="turn-clock">
       <strong>Turn ${Math.min(state.turn, state.turnLimit)}/${state.turnLimit}</strong>
@@ -64,6 +66,34 @@ export function renderTurnOrder(state) {
     <span class="order-arrow">➜ then foes strike their ✕ tiles</span>${foeChips}</div>`;
 }
 
+// Every foe's declared intent in one glance: where it moves, whose
+// tile it strikes, and the exact damage if that hero stays put.
+export function renderFoeIntents(state) {
+  const rows = state.enemies.filter((e) => e.hp > 0 && e.tele).map((foe) => {
+    const cls = classOf(foe.kind);
+    const victim = foe.tele.target ? unitAt(state, foe.tele.target.x, foe.tele.target.y) : null;
+    const strike = foe.tele.target
+      ? `✕ ${foe.tele.target.x},${foe.tele.target.y}${victim && victim.side === 'hero'
+        ? ` <b>${victim.name.slice(0, 4).toUpperCase()} −${positionalDamage(state, foe, victim).total}</b>` : ' (empty)'}`
+      : 'no strike';
+    const move = foe.tele.dest.x === foe.x && foe.tele.dest.y === foe.y
+      ? 'holds' : `➤ ${foe.tele.dest.x},${foe.tele.dest.y}`;
+    return `<span class="intent-chip" title="${foe.name} HP ${foe.hp}/${foe.maxHp}">
+      ${iconSvg(foe.kind, cls.color)}<b>${foe.name.slice(0, 4).toUpperCase()} ${foe.hp}♥</b> ${move} ${strike}</span>`;
+  }).join('');
+  return `<div class="foe-intents" aria-label="Enemy intents">
+    <span class="order-label">FOE INTENT — step off the ✕</span>${rows}</div>`;
+}
+
+export function renderUpgradeStrip(state) {
+  const owned = (state.upgrades || []).map(upgradeById).filter(Boolean);
+  const chips = owned.length
+    ? owned.map((u) => `<span class="upgrade-chip" title="${u.text}">${u.icon} ${u.name}</span>`).join('')
+    : '<span class="upgrade-none">none yet — win a chart, pick 1 of 3</span>';
+  return `<div class="upgrade-strip" aria-label="Campaign upgrades">
+    <span class="order-label">UPGRADES</span>${chips}</div>`;
+}
+
 export function renderCrewCards(state) {
   return `<div class="crew-cards">${state.units.map((u) => {
     const cls = classOf(u.kind);
@@ -72,7 +102,7 @@ export function renderCrewCards(state) {
       <span class="crew-icon">${iconSvg(u.kind, cls.color)}</span>
       <span class="crew-text"><b>${u.name}</b>
       <small>move ${u.move} · rng ${rangeLabel(cls)} · dmg ${u.dmg}${cls.counter ? ` (+1 vs ${classOf(cls.counter).name})` : ''}</small>
-      <small>HP ${Math.max(0, u.hp)}/${u.maxHp} · ${u.moveLeft ? '● move' : '○ move'} ${u.actLeft ? '● act' : '○ act'}</small></span>
+      <small>HP ${Math.max(0, u.hp)}/${u.maxHp} · ${u.moveLeft ? '● move' : '○ move'} ${u.actLeft ? '● act' : '○ act'} · ${cls.ability}</small></span>
     </button>`;
   }).join('')}</div>`;
 }
@@ -100,8 +130,9 @@ export function renderActions(state, ui) {
 
 export function renderMapTabs(state) {
   return `<nav class="map-tabs" aria-label="Charts">
-    ${MAPS.map((m) => `<button type="button" data-map="${m.id}" class="${m.id === state.mapId ? 'active' : ''}">
-      ${m.id === 'standard' ? '1 · Standard 8×8' : m.id === 'tutorial' ? '2 · Tutorial 6×6' : '3 · Extreme 8×8'}</button>`).join('')}
+    ${MAPS.map((m, i) => `<button type="button" data-map="${m.id}" class="${m.id === state.mapId ? 'active' : ''}">
+      ${mapTabLabel(m, i)}</button>`).join('')}
+    <button type="button" data-action="atlas">🗺 Campaign atlas</button>
     <button type="button" data-action="restart">↻ Restart chart</button>
     <button type="button" data-action="help">? How to play (H)</button>
     <button type="button" data-action="mute">${uiMutedLabel()}</button>
@@ -117,7 +148,7 @@ function uiMutedLabel() {
 }
 
 export function renderLog(state) {
-  const rows = state.log.slice(-5).map(
+  const rows = state.log.slice(-3).map(
     (entry) => `<p class="log-${entry.tone || 'plain'}"><b>T${entry.turn}</b> ${entry.text}</p>`,
   ).join('');
   return `<section class="log" aria-label="Event log">${rows}</section>`;
@@ -143,11 +174,45 @@ export function renderEndSheet(state, map) {
     <table>${score.rows.map((r) => `<tr><td>${r.label}</td><td>${r.value}</td></tr>`).join('')}
     <tr class="total"><td>Map score</td><td>${score.total}</td></tr>
     ${state.campaignScore ? `<tr><td>Campaign total</td><td>${state.campaignScore + score.total}</td></tr>` : ''}</table>
+    ${won && nextMapId(state.mapId) ? `<p class="upgrade-pick-label"><b>Chartwright upgrade — pick 1, it stays for every later chart:</b></p>
+    <div class="upgrade-offer">${upgradeOffer(chartIndex(state.mapId), state.upgrades).map((u) => `
+      <button type="button" class="upgrade-card" data-upgrade="${u.id}">
+        <b>${u.icon} ${u.name}</b><small>${u.text}</small></button>`).join('')}
+    </div>` : ''}
     <div class="end-buttons">
-      ${won && state.mapId === 'standard' ? '<button type="button" data-map="extreme">Next chart: Extreme ➜</button>' : ''}
-      ${won && state.mapId === 'tutorial' ? '<button type="button" data-map="standard">Next chart: Standard ➜</button>' : ''}
+      ${won && nextMapId(state.mapId) ? `<button type="button" data-map="${nextMapId(state.mapId)}">Next chart ➜</button>` : ''}
+      ${won && !nextMapId(state.mapId) ? '<span class="campaign-done">🏆 Campaign complete — all 5 charts lit.</span>' : ''}
       <button type="button" data-action="restart">↻ Replay this chart</button>
     </div>
+  </div>`;
+}
+
+// Campaign atlas: all five charts as mini-maps with beacon/foe counts,
+// the crew's upgrades, and the next upgrade offer — the whole campaign
+// on one sheet, board still visible behind it.
+export function renderAtlas(state) {
+  const cards = MAPS.map((m, i) => {
+    const cells = m.rows.map((row, y) => [...row].map((ch, x) => {
+      const light = m.lighthouses.some((l) => l.x === x && l.y === y);
+      const foe = m.enemies.some((e) => e.x === x && e.y === y);
+      return `<i class="mini elev-${ch}${light ? ' mini-light' : ''}${foe ? ' mini-foe' : ''}">${light ? '⚑' : foe ? '✕' : ''}</i>`;
+    }).join('')).join('');
+    return `<div class="atlas-card${m.id === state.mapId ? ' current' : ''}">
+      <b>${i + 1} · ${m.name}</b>
+      <div class="mini-map" style="grid-template-columns:repeat(${m.rows[0].length},1fr)">${cells}</div>
+      <small>${m.lighthouses.length} beacons · ${m.enemies.length} foes · ${m.turnLimit} turns</small>
+    </div>`;
+  }).join('');
+  const owned = (state.upgrades || []).map(upgradeById).filter(Boolean);
+  const offer = upgradeOffer(chartIndex(state.mapId), state.upgrades);
+  return `<div class="atlas-sheet" role="dialog" aria-label="Campaign atlas">
+    <h2>🗺 Campaign atlas — 5 charts, one crew</h2>
+    <p>Light every beacon before the chart ends. Win a chart, pick <b>1 of 3 upgrades</b>,
+    and it stays for every later chart. Campaign score so far: <b>${state.campaignScore || 0}</b>.</p>
+    <div class="atlas-grid">${cards}</div>
+    <p><b>Crew upgrades:</b> ${owned.length ? owned.map((u) => `${u.icon} ${u.name}`).join(' · ') : 'none yet'}</p>
+    <p><b>Next offer:</b> ${offer.map((u) => `${u.icon} <b>${u.name}</b> — ${u.text}`).join(' &nbsp;|&nbsp; ')}</p>
+    <button type="button" data-action="atlas">Close atlas</button>
   </div>`;
 }
 
@@ -163,7 +228,10 @@ export function renderHelp(map) {
       Step off the ✕ and the blow misses; shove or flood the foe and it may fizzle.</li>
       <li><b>Tide.</b> Low → Rising (L floods) → High (L+M flood) → Falling, two turns each.
       Hatched tiles flood next phase. Floodwater shoves anyone caught to dry ground for +1 damage.</li>
-      <li><b>Counters.</b> Ranger +1 vs Spitter, Warden +1 vs Skitter, Tidecaller +1 vs Bulwark — and foes counter back.</li>
+      <li><b>Counters + position.</b> Ranger +1 vs Spitter, Warden +1 vs Skitter, Tidecaller +1 vs Bulwark — and foes counter back.
+      Striking down from high ground is +1; an ally beside your target adds +1 crossfire. Foes earn both too.</li>
+      <li><b>Campaign.</b> Five charts in order; win one and pick 1 of 3 upgrades (Swift Boots, Sharp Charts, Tide Charm…)
+      that stay for every later chart. The atlas (🗺) shows the whole campaign.</li>
       <li><b>Locking.</b> Surveyor locks in one action; anyone else needs a full turn on the beacon.
       Each lit beacon holds the current phase +1 turn, once per tide cycle.</li>
       <li><b>Keys.</b> Click or arrows/WASD + Enter · Tab next crew · 1–4 select · L lock · E end turn · U undo · H help.</li>

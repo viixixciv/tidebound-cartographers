@@ -4,20 +4,25 @@
 [![rank](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600/viixixciv/tidebound-cartographers/rank.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261213-1600)
 [![reward](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600/viixixciv/tidebound-cartographers/reward.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261213-1600)
 
-**Tidebound Cartographers** — a turn-based tactics game on a flooding
-archipelago. Four cartographers (Surveyor, Ranger, Warden, Tidecaller)
-cross low flats before the rising tide cuts the river, defeat or shove
-the reef foes guarding three lighthouses, and lock every beacon before
-the chart ends on turn 10. The tide is the clock and the terrain:
+**Tidebound Cartographers** — a turn-based tactics campaign on a
+flooding archipelago. Four cartographers (Surveyor, Ranger, Warden,
+Tidecaller) cross low flats before the rising tide cuts the river,
+defeat or shove the reef foes guarding each lighthouse, and lock every
+beacon before the chart ends. The tide is the clock and the terrain:
 low → rising (low flats flood) → high (mid shore floods too) → falling,
 two turns each, hatched warnings a phase ahead, floodwater shoving
 anyone caught to dry ground. Foes telegraph their move and strike tile
-a full turn ahead — step off the ✕ and the blow misses. Every action
-previews its exact damage, counter bonus, shove result and failure
-reason (range, line of sight past high ground, contested beacon)
-before it happens. Three hand-charted maps — standard 8×8, tutorial
-6×6, extreme rising-tide 8×8 — seven classes with counter pairs, undo,
-synthesized sound, keyboard + mouse, fully offline static files.
+a full turn ahead — step off the ✕ and the blow misses; the foe-intent
+panel lists every declared strike and its exact damage. Positioning is
+damage: striking down from high ground is +1, an ally beside your
+target adds +1 crossfire, and counter pairs add +1 — every bonus named
+in the preview before a blow lands, foes earning the same bonuses.
+Five hand-charted maps in campaign order (tutorial 6×6, standard,
+gale with four beacons, silt delta, extreme rising-tide), nine classes
+(five foe kinds including lancer and brine mortar), and a chartwright
+upgrade choice after every won chart — pick 1 of 3, it stays for every
+later chart. Undo, synthesized sound, keyboard + mouse, fully offline
+static files.
 
 ## Run it
 
@@ -44,7 +49,12 @@ node --test tests/engine.test.mjs
   beacon holds the current phase one extra turn, once per tide cycle.
 - Counters deal +1: Ranger→Spitter, Warden→Skitter,
   Tidecaller→Bulwark, and foes counter back (Skitter→Tidecaller,
-  Spitter→Surveyor, Bulwark→Warden).
+  Spitter→Surveyor, Bulwark→Warden, Lancer→Ranger, Mortar→Warden).
+- Positional damage: +1 striking down from high ground, +1 crossfire
+  when an ally stands beside the target — both sides earn both.
+- Campaign: five charts; after each win pick 1 of 3 upgrades (Swift
+  Boots, Sharp Charts, Tide Charm, Iron Rations, Long Lens, Warden
+  Plate) that persist into later charts. The atlas shows all five.
 - Score per map: 1000 per beacon + 150 per crew standing
   + 50 per turn to spare on a win − 25 per damage taken, floored at 0.
 - Keys: click, or arrows/WASD + Enter · Tab next crew · 1–4 select ·
@@ -53,15 +63,16 @@ node --test tests/engine.test.mjs
 ## Layout
 
 - `game/index.html` + `game/styles.css` — page, board, HUD
-- `game/src/maps.js` — the three charts and the tide calendar
-- `game/src/classes.js` — seven classes and counter pairs
+- `game/src/maps.js` — the five campaign charts and the tide calendar
+- `game/src/classes.js` — nine classes and counter pairs
+- `game/src/upgrades.js` — six chartwright upgrades, 1-of-3 offers
 - `game/src/pathfinding.js` — BFS movement and line of sight
 - `game/src/engine.js` — turn flow, telegraphs, flood, locks, scoring,
   deterministic dump (`window.__tideboundDump()`)
 - `game/src/preview.js` — exact damage / failure-reason previews
 - `game/src/render-board.js`, `game/src/render-hud.js` — board and panels
 - `game/src/icons.js`, `game/src/audio.js` — drawn silhouettes, synth cues
-- `game/src/shots.js` — deterministic screenshot states (`?shot=cover|phase|tutorial|end`)
+- `game/src/shots.js` — deterministic screenshot states (`?shot=cover|phase|atlas|end`)
 - `game/src/main.js` — input, undo, campaign wiring
 - `main.ts` — hand-in program; `vendor/makefun-game.ts` — kit library, unchanged
 - `tests/engine.test.mjs` — rules, winnability and determinism tests

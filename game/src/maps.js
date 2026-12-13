@@ -1,4 +1,5 @@
-// maps.js — the three hand-charted archipelagos and the tide calendar.
+// maps.js — the five hand-charted archipelagos of the campaign and the
+// tide calendar. Campaign order: tutorial, standard, gale, delta, extreme.
 // Elevation letters: H high ground (never floods, blocks line of sight),
 // M mid shore (floods only at high tide), L low flats (flood while the
 // tide is rising and at high tide). Every lighthouse stands on H.
@@ -114,8 +115,8 @@ export const EXTREME_MAP = {
   enemies: [
     { kind: 'skitter', x: 7, y: 0 },
     { kind: 'skitter', x: 7, y: 7 },
-    { kind: 'skitter', x: 3, y: 3 },
-    { kind: 'spitter', x: 6, y: 2 },
+    { kind: 'lancer', x: 3, y: 3 },
+    { kind: 'mortar', x: 6, y: 2 },
     { kind: 'spitter', x: 6, y: 6 },
     { kind: 'bulwark', x: 6, y: 4 },
   ],
@@ -123,7 +124,101 @@ export const EXTREME_MAP = {
     'The tide is already rising and the flats are wider. One mid-shore bridge, three guarded beacons, no slack.',
 };
 
-export const MAPS = [STANDARD_MAP, TUTORIAL_MAP, EXTREME_MAP];
+// The gale chart: four beacons, eight foes, a lancer and a mortar join
+// the guard roster, and beacon B sits mid-map behind a bulwark.
+export const GALE_MAP = {
+  id: 'gale',
+  name: 'The Gale Ledger',
+  subtitle: 'Gale chart · 8×8 · light 4 beacons in 12 turns',
+  turnLimit: 12,
+  startPhase: 'low',
+  startTimer: 2,
+  rows: [
+    'HHMLMHHH',
+    'HMLLMHLM',
+    'MLHHLLMH',
+    'MMLHMLLH',
+    'HHLLLHMM',
+    'HHLMMMLM',
+    'MMMLLHML',
+    'MLLMHMHH',
+  ],
+  spawns: { surveyor: [0, 4], warden: [1, 4], ranger: [0, 5], tidecaller: [1, 5] },
+  lighthouses: [
+    { id: 'A', x: 6, y: 0 },
+    { id: 'B', x: 3, y: 3 },
+    { id: 'C', x: 6, y: 7 },
+    { id: 'D', x: 7, y: 3 },
+  ],
+  enemies: [
+    { kind: 'lancer', x: 7, y: 0 },
+    { kind: 'bulwark', x: 4, y: 3 },
+    { kind: 'spitter', x: 6, y: 6 },
+    { kind: 'lancer', x: 7, y: 4 },
+    { kind: 'skitter', x: 7, y: 2 },
+    { kind: 'mortar', x: 4, y: 5 },
+    { kind: 'skitter', x: 5, y: 1 },
+    { kind: 'spitter', x: 5, y: 6 },
+  ],
+  briefing:
+    'Four beacons, eight foes. Lancers guard the east edge and a mortar shells the crossing — use its dead zone.',
+};
+
+// The delta chart: the tide starts falling, the east shore is a wall of
+// high ground, and every beacon guard counters a different crew member.
+export const DELTA_MAP = {
+  id: 'delta',
+  name: 'The Silt Delta',
+  subtitle: 'Delta chart · 8×8 · falling tide · 11 turns',
+  turnLimit: 11,
+  startPhase: 'falling',
+  startTimer: 2,
+  rows: [
+    'HHHMLMHH',
+    'MLMHMLLH',
+    'LLMLHHMM',
+    'HMLLMLHH',
+    'MHLLHMLH',
+    'MLMMHLHM',
+    'HHMLLMLM',
+    'HHMLMHHH',
+  ],
+  spawns: { surveyor: [0, 4], warden: [1, 4], ranger: [0, 5], tidecaller: [1, 5] },
+  lighthouses: [
+    { id: 'A', x: 7, y: 0 },
+    { id: 'B', x: 7, y: 3 },
+    { id: 'C', x: 7, y: 7 },
+  ],
+  enemies: [
+    { kind: 'mortar', x: 6, y: 0 },
+    { kind: 'lancer', x: 7, y: 4 },
+    { kind: 'spitter', x: 6, y: 7 },
+    { kind: 'skitter', x: 4, y: 2 },
+    { kind: 'spitter', x: 5, y: 5 },
+    { kind: 'bulwark', x: 6, y: 4 },
+    { kind: 'skitter', x: 3, y: 6 },
+  ],
+  briefing:
+    'Falling water opens the delta, then the cycle turns. Three east-shore beacons, each guard countering a different cartographer.',
+};
+
+export const MAPS = [TUTORIAL_MAP, STANDARD_MAP, GALE_MAP, DELTA_MAP, EXTREME_MAP];
+
+// Short tab label per chart, in campaign order.
+export function mapTabLabel(map, index) {
+  const size = `${map.rows[0].length}×${map.rows.length}`;
+  const word = { tutorial: 'Tutorial', standard: 'Standard', gale: 'Gale', delta: 'Delta', extreme: 'Extreme' }[map.id];
+  return `${index + 1} · ${word} ${size}`;
+}
+
+export function nextMapId(mapId) {
+  const i = MAPS.findIndex((m) => m.id === mapId);
+  return i >= 0 && i < MAPS.length - 1 ? MAPS[i + 1].id : null;
+}
+
+export function chartIndex(mapId) {
+  return Math.max(0, MAPS.findIndex((m) => m.id === mapId));
+}
 
 export function mapById(id) {
   return MAPS.find((m) => m.id === id) || STANDARD_MAP;

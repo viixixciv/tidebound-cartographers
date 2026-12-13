@@ -1,4 +1,4 @@
-// shots.js — deterministic screenshot states (?shot=cover|phase|tutorial|end).
+// shots.js — deterministic screenshot states (?shot=cover|phase|atlas|end).
 // Each is a legal mid-game position built through the same engine state
 // a player reaches: real units, real telegraphs declared by the engine,
 // real preview text. Nothing is composited or staged outside the rules.
@@ -23,10 +23,11 @@ function placeFoes(state, specs) {
 }
 
 // Cover: turn 4, rising tide, beacon C lit, beacon B contested by the
-// Bulwark. The Warden stands on B with a shove previewed: push the guard
-// east and the Surveyor beside B can lock it next. One readable dilemma.
+// Bulwark. The Warden stands on B with a shove previewed — high ground
+// + crossfire (Ranger beside the guard) stack in the preview, dotted
+// move tiles and foe intents fill the frame. One readable dilemma.
 export function coverShotState() {
-  const state = createGame('standard', 1);
+  const state = createGame('standard', 1, ['swift-boots']);
   state.turn = 4;
   state.phaseHistory = [{turn:1,phaseId:'low'},{turn:2,phaseId:'low'},{turn:3,phaseId:'rising'}];
   state.phaseId = 'rising';
@@ -37,7 +38,7 @@ export function coverShotState() {
   state.lighthouses[2].locked = true;
   place(state, 'warden', 5, 4, 8);
   place(state, 'surveyor', 5, 5, 6);
-  place(state, 'ranger', 5, 3, 4);
+  place(state, 'ranger', 6, 3, 4);
   place(state, 'tidecaller', 4, 5, 5);
   placeFoes(state, [
     [7, 0, 4], // skitter guarding A
@@ -59,7 +60,8 @@ export function coverShotState() {
 // Second chart, high tide: only high ground is dry, the crew is split
 // across islands, and the Tidecaller's announced shift is on the clock.
 export function phaseShotState() {
-  const state = createGame('extreme', 1);
+  const state = createGame('extreme', 1, ['swift-boots', 'sharp-charts']);
+  state.campaignScore = 6890;
   state.turn = 4;
   state.phaseHistory = [{turn:1,phaseId:'rising'},{turn:2,phaseId:'rising'},{turn:3,phaseId:'high'}];
   state.phaseId = 'high';
@@ -86,18 +88,20 @@ export function phaseShotState() {
   return { state, hover: { x: 5, y: 4 }, cursor: { x: 5, y: 4 } };
 }
 
-// Tutorial chart at turn 1: live playable board, dotted move tiles,
-// telegraphs declared, onboarding in the objective and preview panel.
-export function tutorialShotState() {
-  const state = createGame('tutorial', 1);
-  state.selectedId = state.units[0].id;
-  return { state, hover: { x: 2, y: 2 }, cursor: { x: 2, y: 2 }, help: false };
+// Campaign atlas over the cover position: five charts as mini-maps,
+// owned upgrades and the next 1-of-3 offer — the campaign's breadth
+// in one frame, live board behind it.
+export function atlasShotState() {
+  const { state } = coverShotState();
+  state.campaignScore = 3450;
+  return { state, hover: null, cursor: { x: 5, y: 4 }, atlas: true };
 }
 
 // End of the standard chart: all three beacons lit on turn 9, score
 // sheet over the still-visible board.
 export function endShotState() {
-  const state = createGame('standard', 1);
+  const state = createGame('standard', 1, ['swift-boots']);
+  state.campaignScore = 1680;
   state.turn = 9;
   state.phaseHistory = [{turn:1,phaseId:'low'},{turn:2,phaseId:'low'},{turn:3,phaseId:'rising'},{turn:4,phaseId:'rising'},{turn:5,phaseId:'high'},{turn:6,phaseId:'high'},{turn:7,phaseId:'falling'},{turn:8,phaseId:'falling'}];
   state.phaseId = 'low';
@@ -121,7 +125,8 @@ export function endShotState() {
 export function shotState(name) {
   if (name === 'cover') return coverShotState();
   if (name === 'phase') return phaseShotState();
-  if (name === 'tutorial') return tutorialShotState();
+  if (name === 'atlas') return atlasShotState();
+  if (name === 'tutorial') return atlasShotState();
   if (name === 'end') return endShotState();
   return null;
 }

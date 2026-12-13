@@ -10,10 +10,13 @@ import {
 import { buildPreview } from './preview.js';
 import { boardLegend, renderBoard } from './render-board.js';
 import {
-  renderActions, renderBeaconStrip, renderCrewCards, renderEndSheet,
-  renderHeader, renderHelp, renderLog, renderMapTabs, renderPreview,
-  renderTideTimeline, renderTurnOrder, setMutedLabel,
+  renderActions, renderAtlas, renderBeaconStrip, renderCrewCards,
+  renderEndSheet, renderFoeIntents, renderHeader, renderHelp, renderLog,
+  renderMapTabs, renderPreview, renderTideTimeline, renderTurnOrder,
+  renderUpgradeStrip, setMutedLabel,
 } from './render-hud.js';
+import { nextMapId } from './maps.js';
+import { scoreBreakdown } from './engine.js';
 import { shotState } from './shots.js';
 
 const app = document.getElementById('app');
@@ -21,11 +24,13 @@ const params = new URLSearchParams(location.search);
 const shot = shotState(params.get('shot'));
 
 let state = shot ? shot.state : createGame(params.get('map') || 'standard', 1);
-let campaignScore = 0;
+let campaignScore = shot ? (shot.state.campaignScore || 0) : 0;
+let campaignUpgrades = shot ? [...(shot.state.upgrades || [])] : [];
 const ui = {
   hover: shot ? shot.hover : null,
   cursor: shot ? shot.cursor : { x: 0, y: 4 },
   help: Boolean(shot && shot.help),
+  atlas: Boolean(shot && shot.atlas),
   undoDepth: 0,
 };
 const undoStack = [];
@@ -45,12 +50,10 @@ function restoreUndo() {
   render();
 }
 
-function startChart(mapId, keepCampaign = false) {
-  if (keepCampaign && state.status === 'won') {
-    campaignScore += state.campaignScore || 0;
-  }
-  state = createGame(mapId, 1);
+function startChart(mapId) {
+  state = createGame(mapId, 1, campaignUpgrades);
   state.campaignScore = campaignScore;
+  ui.atlas = false;
   undoStack.length = 0;
   ui.undoDepth = 0;
   ui.hover = null;
@@ -88,11 +91,14 @@ export function render() {
         ${renderBoard(state, map, ui)}
         ${floaterHtml}
         ${renderEndSheet(state, map)}
+        ${ui.atlas ? renderAtlas(state) : ''}
         ${ui.help ? renderHelp(map) : ''}
       </section>
       <aside class="side">
         ${renderBeaconStrip(state)}
         ${renderTurnOrder(state)}
+        ${renderFoeIntents(state)}
+        ${renderUpgradeStrip(state)}
         ${renderCrewCards(state)}
         ${renderPreview(buildPreview(state, map, ui.hover))}
         ${renderActions(state, ui)}
@@ -147,6 +153,7 @@ export function clickTile(x, y) {
 function doAction(action) {
   const unit = selectedUnit(state);
   if (action === 'help') { ui.help = !ui.help; return render(); }
+  if (action === 'atlas') { ui.atlas = !ui.atlas; return render(); }
   if (action === 'mute') {
     setMuted(!isMuted());
     setMutedLabel(isMuted() ? '🔇 Sound off' : '🔊 Sound on');
@@ -177,11 +184,22 @@ app.addEventListener('click', (event) => {
   if (tile) return clickTile(Number(tile.dataset.x), Number(tile.dataset.y));
   const select = event.target.closest('[data-select]');
   if (select) return selectUnit(state.units.find((u) => u.id === Number(select.dataset.select)));
+  const upgradePick = event.target.closest('[data-upgrade]');
+  if (upgradePick && state.status === 'won') {
+    campaignScore += scoreBreakdown(state).total;
+    if (!campaignUpgrades.includes(upgradePick.dataset.upgrade)) {
+      campaignUpgrades.push(upgradePick.dataset.upgrade);
+    }
+    const next = nextMapId(state.mapId);
+    if (next) return startChart(next);
+    return render();
+  }
   const mapTab = event.target.closest('[data-map]');
   if (mapTab) {
-    const keep = state.status === 'won';
-    if (keep) campaignScore += Number(document.querySelector('.total td:last-child')?.textContent || 0);
-    return startChart(mapTab.dataset.map, false);
+    if (state.status === 'won' && mapTab.dataset.map !== state.mapId) {
+      campaignScore += scoreBreakdown(state).total;
+    }
+    return startChart(mapTab.dataset.map);
   }
   const action = event.target.closest('[data-action]');
   if (action) return doAction(action.dataset.action);

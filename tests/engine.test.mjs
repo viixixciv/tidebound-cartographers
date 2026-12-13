@@ -8,9 +8,10 @@ import test from 'node:test';
 import {
   announceTideShift, attackHero, attackPreview, canLock, createGame,
   deterministicDump, endPlayerTurn, heroReachable, lighthouseContested,
-  lockBeacon, lockedCount, moveHero, scoreBreakdown,
+  lockBeacon, lockedCount, moveHero, positionalDamage, scoreBreakdown,
 } from '../game/src/engine.js';
-import { elevationCounts, mapById } from '../game/src/maps.js';
+import { MAPS, elevationCounts, mapById } from '../game/src/maps.js';
+import { upgradeOffer } from '../game/src/upgrades.js';
 import { hasLineOfSight, manhattan } from '../game/src/pathfinding.js';
 
 test('standard chart matches the locked blueprint counts', () => {
@@ -38,15 +39,17 @@ test('preview names exact damage, counter and shove outcome', () => {
   const s = createGame('standard');
   const warden = s.units.find((u) => u.kind === 'warden');
   const bulwark = s.enemies.find((e) => e.kind === 'bulwark');
-  warden.x = 5; warden.y = 4;
+  warden.x = 5; warden.y = 4; // high ground, striking down at the guard
   const p = attackPreview(s, warden, bulwark);
   assert.equal(p.ok, true);
-  assert.equal(p.dmg.total, 2);
+  assert.equal(p.dmg.base, 2);
+  assert.equal(p.dmg.highGround, 1);
+  assert.equal(p.dmg.total, 3);
   assert.deepEqual([p.push.x, p.push.y], [7, 4]);
   assert.equal(p.opensBeacon, 'B');
   const result = attackHero(s, warden, bulwark);
   assert.equal(result.ok, true);
-  assert.equal(bulwark.hp, 6);
+  assert.equal(bulwark.hp, 5);
   assert.equal(lighthouseContested(s, s.lighthouses[1]), false);
 });
 
@@ -172,11 +175,38 @@ test('idle crew loses: the chart ends and foes punish standing still', () => {
   assert.equal(s.status, 'lost');
 });
 
-test('tutorial and extreme charts initialise legally', () => {
-  for (const id of ['tutorial', 'extreme']) {
-    const s = createGame(id);
+test('all five campaign charts initialise legally, guards contesting', () => {
+  assert.equal(MAPS.length, 5);
+  for (const map of MAPS) {
+    const s = createGame(map.id);
     assert.equal(s.units.length, 4);
     assert.ok(s.enemies.length >= 3);
     assert.ok(s.lighthouses.length >= 2);
+    for (const light of s.lighthouses) assert.equal(lighthouseContested(s, light), true, `${map.id} beacon ${light.id}`);
+    for (const foe of s.enemies) assert.ok(foe.tele && foe.tele.dest);
   }
+});
+
+test('positional damage: crossfire and guard bonus stack in preview', () => {
+  const s = createGame('standard', 1, ['sharp-charts']);
+  const warden = s.units.find((u) => u.kind === 'warden');
+  const ranger = s.units.find((u) => u.kind === 'ranger');
+  const bulwark = s.enemies.find((e) => e.kind === 'bulwark');
+  warden.x = 5; warden.y = 4; // H, beside beacon B
+  ranger.x = 6; ranger.y = 3; // also beside the bulwark: crossfire
+  const dmg = positionalDamage(s, warden, bulwark);
+  assert.equal(dmg.highGround, 1);
+  assert.equal(dmg.crossfire, 1);
+  assert.equal(dmg.guard, 1);
+  assert.equal(dmg.total, 2 + 1 + 1 + 1);
+});
+
+test('campaign upgrades apply and offers skip owned ones', () => {
+  const s = createGame('gale', 1, ['swift-boots', 'iron-rations', 'tide-charm']);
+  assert.equal(s.units.find((u) => u.kind === 'surveyor').move, 4);
+  assert.equal(s.units.find((u) => u.kind === 'warden').maxHp, 12);
+  assert.equal(s.tokens, 1);
+  const offer = upgradeOffer(1, ['swift-boots']);
+  assert.equal(offer.length, 3);
+  assert.ok(offer.every((u) => u.id !== 'swift-boots'));
 });

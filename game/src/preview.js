@@ -4,8 +4,9 @@
 
 import { classOf, rangeLabel } from './classes.js';
 import {
-  attackPreview, heroReachable, lighthouseAt, lighthouseContested,
-  lockFailure, tileIsFlooded, tileWillFlood, tideShiftFailure, unitAt,
+  attackPreview, damageBreakdownText, heroReachable, lighthouseAt,
+  lighthouseContested, lockFailure, tileIsFlooded, tileWillFlood,
+  tideShiftFailure, unitAt,
 } from './engine.js';
 import { elevationAt } from './maps.js';
 import { key, manhattan } from './pathfinding.js';
@@ -56,11 +57,12 @@ export function buildPreview(state, map, hover) {
       if (p.ok) {
         lines.push(
           `Strike ${foe.name} (${foe.hp}/${foe.maxHp} HP): ${p.dmg.total} damage`
-          + `${p.dmg.counter ? ` (${p.dmg.base} +1 counter)` : ''}`
+          + ` (${damageBreakdownText(p.dmg)})`
           + ` → ${p.foeHpAfter} HP${p.kills ? ' — ROUTED' : ''}.`,
         );
-        if (p.push) lines.push(p.push.ok ? `Shove: ${foe.name} pushed to ${p.push.x},${p.push.y}.` : p.push.reason + '.');
-        if (p.opensBeacon) lines.push(`This opens beacon ${p.opensBeacon}: no longer contested.`);
+        if (p.push) lines.push((p.push.ok ? `Shove: ${foe.name} pushed to ${p.push.x},${p.push.y}.` : p.push.reason + '.')
+          + (p.opensBeacon ? ` Opens beacon ${p.opensBeacon}.` : ''));
+        else if (p.opensBeacon) lines.push(`This opens beacon ${p.opensBeacon}: no longer contested.`);
         lines.push('Click the foe to strike.');
       } else {
         lines.push(`Strike ${foe.name}: ✕ ${p.failure}.`);
@@ -81,7 +83,7 @@ export function buildPreview(state, map, hover) {
       lines.push(tileDescription(state, map, hover.x, hover.y) + '.');
     }
   } else {
-    lines.push('Hover a dotted tile to preview a move, a crossed foe to preview damage.');
+    lines.push('Hover a dotted tile to preview a move, a crossed foe to preview damage. High ground +1, crossfire +1 — positioning is damage.');
   }
   return { title, lines };
 }

@@ -1,10 +1,12 @@
 // engine.js — the whole ruleset: turn phases, tide calendar, beacon
-// locks, counter damage, the Warden's shove, the Tidecaller's announced
-// shift, flood displacement and scoring. Pure state in, events out:
-// the renderer and the tests both drive this same code.
+// locks, counter + positional damage (high ground, crossfire, guard
+// bonus), the Warden's shove, the Tidecaller's announced shift, flood
+// displacement, campaign upgrades and scoring. Pure state in, events
+// out: the renderer and the tests both drive this same code.
 
 import { FOE_CLASSES, HERO_CLASSES, HERO_ORDER, classOf, damageBetween } from './classes.js';
 import { PHASES, elevationAt, mapById, phaseById, tileFlooded } from './maps.js';
+import { applyUpgrades, guardBonus, shoveBonus, tideCooldownTurns } from './upgrades.js';
 import {
   bfsField, canShootTile, isDry, key, manhattan, nearestDryTile,
   pathFromField, reachableTiles, shotFailure,
@@ -22,7 +24,7 @@ function makeUnit(kind, side, x, y) {
   };
 }
 
-export function createGame(mapId = 'standard', seed = 1) {
+export function createGame(mapId = 'standard', seed = 1, upgrades = []) {
   nextId = 1;
   const map = mapById(mapId);
   const state = {
@@ -33,10 +35,11 @@ export function createGame(mapId = 'standard', seed = 1) {
     units: HERO_ORDER.map((kind) => makeUnit(kind, 'hero', ...map.spawns[kind])),
     enemies: map.enemies.map((e) => makeUnit(e.kind, 'foe', e.x, e.y)),
     lighthouses: map.lighthouses.map((l) => ({ ...l, locked: false })),
-    damageTaken: 0, campaignScore: 0, status: 'playing',
+    damageTaken: 0, campaignScore: 0, upgrades: [...upgrades], status: 'playing',
     selectedId: null, log: [], events: [],
     phaseHistory: [{ turn: 1, phaseId: map.startPhase }],
   };
+  applyUpgrades(state);
   state.selectedId = state.units[0].id;
   pushLog(state, `Turn 1 — ${phaseById(state.phaseId).name}. ${map.briefing}`);
   declareTelegraphs(state);
@@ -224,8 +227,42 @@ function applyDamage(state, target, amount, sourceName) {
   return dealt;
 }
 
+// Full damage breakdown for one blow: base + counter, plus positional
+// bonuses that reward where units stand — high ground (+1 striking
+// down at a tile that is not high), crossfire (+1 when an ally of the
+// attacker also stands beside the target), the Sharp Charts guard
+// bonus and the Warden Plate shove bonus. Foes earn high-ground and
+// crossfire the same way, so positioning cuts both directions.
+export function positionalDamage(state, attacker, defender) {
+  const map = mapOf(state);
+  const base = damageBetween(attacker.kind, defender.kind);
+  const highGround = elevationAt(map, attacker.x, attacker.y) === 'H'
+    && elevationAt(map, defender.x, defender.y) !== 'H' ? 1 : 0;
+  const allies = attacker.side === 'hero' ? state.units : state.enemies;
+  const crossfire = allies.some(
+    (a) => a.id !== attacker.id && a.hp > 0
+      && manhattan(a.x, a.y, defender.x, defender.y) === 1,
+  ) ? 1 : 0;
+  const guard = guardBonus(state, attacker, defender);
+  const shove = shoveBonus(state, attacker);
+  return {
+    ...base, highGround, crossfire, guard, shove,
+    total: base.total + highGround + crossfire + guard + shove,
+  };
+}
+
+export function damageBreakdownText(dmg) {
+  const bits = [`${dmg.base} base`];
+  if (dmg.counter) bits.push('+1 counter');
+  if (dmg.highGround) bits.push('+1 high ground');
+  if (dmg.crossfire) bits.push('+1 crossfire');
+  if (dmg.guard) bits.push('+1 vs guard');
+  if (dmg.shove) bits.push('+1 plate');
+  return bits.join(' ');
+}
+
 export function attackPreview(state, unit, foe) {
-  const dmg = damageBetween(unit.kind, foe.kind);
+  const dmg = positionalDamage(state, unit, foe);
   const failure = !unit.actLeft
     ? `${unit.name} has already acted this turn`
     : shotFailure(mapOf(state), unit, foe.x, foe.y);
@@ -263,7 +300,7 @@ export function attackHero(state, unit, foe) {
   const dealt = applyDamage(state, foe, preview.dmg.total, unit.name);
   pushLog(
     state,
-    `${unit.name} hits ${foe.name} for ${dealt}${preview.dmg.counter ? ' (counter +1)' : ''} — ${foe.name} ${Math.max(0, foe.hp)}/${foe.maxHp} HP.`,
+    `${unit.name} hits ${foe.name} for ${dealt} (${damageBreakdownText(preview.dmg)}) — ${foe.name} ${Math.max(0, foe.hp)}/${foe.maxHp} HP.`,
     'good',
   );
   if (foe.hp > 0 && preview.push) {
@@ -319,7 +356,7 @@ export function announceTideShift(state, unit, delta) {
   const failure = tideShiftFailure(state, unit);
   if (failure) return { ok: false, reason: failure };
   unit.actLeft = false;
-  state.tideCooldown = 3;
+  state.tideCooldown = tideCooldownTurns(state);
   state.pendingShift = { delta, applyTurn: state.turn + 2 };
   emit(state, 'tideshift', { unitId: unit.id, delta });
   pushLog(
@@ -437,11 +474,11 @@ export function executeTelegraph(state, foe) {
     emit(state, 'miss', { unitId: foe.id, x: target.x, y: target.y });
     return;
   }
-  const dmg = damageBetween(foe.kind, victim.kind);
+  const dmg = positionalDamage(state, foe, victim);
   const dealt = applyDamage(state, victim, dmg.total, foe.name);
   pushLog(
     state,
-    `${foe.name} hits ${victim.name} for ${dealt}${dmg.counter ? ' (counter +1)' : ''} — ${victim.name} ${Math.max(0, victim.hp)}/${victim.maxHp} HP.`,
+    `${foe.name} hits ${victim.name} for ${dealt} (${damageBreakdownText(dmg)}) — ${victim.name} ${Math.max(0, victim.hp)}/${victim.maxHp} HP.`,
     'bad',
   );
 }
@@ -588,7 +625,7 @@ export function deterministicDump(state) {
     turnLimit: state.turnLimit, phase: state.phaseId, phaseTimer: state.phaseTimer,
     tokens: state.tokens, holdUsedCycle: state.holdUsedCycle,
     pendingShift: state.pendingShift, tideCooldown: state.tideCooldown,
-    status: state.status, damageTaken: state.damageTaken,
+    status: state.status, damageTaken: state.damageTaken, upgrades: state.upgrades,
     score: runningScore(state),
     heroes: state.units.map(unitRow),
     foes: state.enemies.map(unitRow),

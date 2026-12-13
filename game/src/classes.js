@@ -1,4 +1,4 @@
-// classes.js — the seven unit classes: four cartographers, three reef foes.
+// classes.js — the nine unit classes: four cartographers, five reef foes.
 // Counter pairs deal +1 damage, in both directions, and are named in the
 // preview panel before any blow lands.
 
@@ -39,6 +39,16 @@ export const FOE_CLASSES = {
     kind: 'spitter', name: 'Spitter', glyph: '◉', color: '#ffab5e',
     move: 2, rangeMin: 2, rangeMax: 3, hp: 3, dmg: 2, counter: 'surveyor',
     role: 'Spits brine at range 2–3. +1 vs Surveyor.',
+  },
+  lancer: {
+    kind: 'lancer', name: 'Lancer', glyph: '†', color: '#e879f9',
+    move: 2, rangeMin: 1, rangeMax: 1, hp: 5, dmg: 3, counter: 'ranger',
+    role: 'Reef lancer. Fast for a guard, hits hard. +1 vs Ranger.',
+  },
+  mortar: {
+    kind: 'mortar', name: 'Mortar', glyph: '✸', color: '#fbbf24',
+    move: 1, rangeMin: 3, rangeMax: 4, hp: 4, dmg: 2, counter: 'warden',
+    role: 'Brine mortar, range 3–4. Dead zone up close. +1 vs Warden.',
   },
   bulwark: {
     kind: 'bulwark', name: 'Bulwark', glyph: '⬟', color: '#ff6b81',
