@@ -22,39 +22,40 @@ function placeFoes(state, specs) {
   });
 }
 
-// Cover: turn 4, rising tide, beacon C lit, beacon B contested by the
-// Bulwark. The Warden stands on B with a shove previewed — high ground
-// + crossfire (Ranger beside the guard) stack in the preview, dotted
-// move tiles and foe intents fill the frame. One readable dilemma.
+// Cover: the boss chart mid-play (see coverShotState).
 export function coverShotState() {
-  const state = createGame('standard', 1, ['swift-boots']);
-  state.campaignScore = 1680; // tutorial chart banked; atlas/end shots share this figure
-  state.turn = 4;
-  state.phaseHistory = [{turn:1,phaseId:'low'},{turn:2,phaseId:'low'},{turn:3,phaseId:'rising'}];
+  // Boss chart, turn 5: beacon A lit (Leviathan burned 30→22), the
+  // Warden stands on contested beacon B beside the anchored boss with
+  // a strike previewed, and the boss's ✕ cross-splash covers Warden,
+  // Surveyor and Ranger at once. One giant quantified dilemma:
+  // strike for 4 and eat the cross, or scatter and lose the lock.
+  const state = createGame('leviathan', 1, ['swift-boots', 'sharp-charts', 'iron-rations']);
+  state.campaignScore = 24150; // five charts banked before the boss
+  state.turn = 5;
+  state.phaseHistory = [{turn:1,phaseId:'low'},{turn:2,phaseId:'low'},{turn:3,phaseId:'rising'},{turn:4,phaseId:'rising'}];
   state.phaseId = 'rising';
   state.phaseTimer = 1;
   state.holdUsedCycle = true;
   state.phaseExtendedByToken = true;
-  state.damageTaken = 3; // = HP lost by the visible crew (Warden -2, Ranger -1)
-  state.campaignScore = 1680; // tutorial chart banked, same in atlas/end shots
-  state.lighthouses[2].locked = true;
-  place(state, 'warden', 5, 4, 8);
-  place(state, 'surveyor', 5, 5, 6);
-  place(state, 'ranger', 6, 3, 4);
-  place(state, 'tidecaller', 4, 5, 5);
+  state.damageTaken = 4; // Warden -2, Ranger -1, Surveyor -1 (Iron Rations +2 max HP)
+  state.lighthouses[0].locked = true;
+  place(state, 'warden', 5, 4, 10);
+  place(state, 'surveyor', 5, 5, 7);
+  place(state, 'ranger', 6, 3, 6);
+  place(state, 'tidecaller', 4, 5, 7);
   placeFoes(state, [
-    [7, 0, 4], // skitter guarding A
-    [7, 3, 2], // skitter, wounded
-    [4, 2, 4], // skitter on high ground
-    [5, 2, 1], // spitter, one Ranger shot from routed
-    [6, 6, 3], // spitter guarding C approaches
-    [6, 4, 5], // bulwark contesting B
+    [6, 4, 22], // Leviathan: 30 - 8 beacon-A burn, contesting B
+    [7, 0, 4],  // skitter guarding A approaches
+    [6, 6, 3],  // spitter contesting C
+    [3, 3, 5],  // lancer mid-map
+    [6, 2, 4],  // mortar shelling the east shore
+    [7, 7, 2],  // skitter, wounded
   ]);
   state.selectedId = state.units.find((u) => u.kind === 'warden').id;
   state.log = [];
-  pushLog(state, 'Beacon C lit by Surveyor (1/3). Hold token: Rising lasts 1 extra turn.', 'good');
-  pushLog(state, 'Floodwater shoves Skitter to 7,3 (+1 damage).', 'warn');
-  pushLog(state, 'Turn 4/10 — Rising, 1 turn left. Mid-shore floods next: high tide strands each island.', 'warn');
+  pushLog(state, "Beacon A lit by Surveyor (1/3). Beacon light burns the Leviathan for 8 — 22/30 HP left.", 'good');
+  pushLog(state, 'Leviathan declares its ✕ cross on the Surveyor cluster — Warden and Tidecaller stand inside the splash.', 'bad');
+  pushLog(state, 'Turn 5/12 — Rising, 1 turn left. Mid-shore floods next; beacon B stays contested while the boss lives beside it.', 'warn');
   declareTelegraphs(state);
   return { state, hover: { x: 6, y: 4 }, cursor: { x: 6, y: 4 } };
 }
@@ -90,7 +91,7 @@ export function phaseShotState() {
   return { state, hover: { x: 5, y: 4 }, cursor: { x: 5, y: 4 } };
 }
 
-// Campaign atlas over the cover position: five charts as mini-maps,
+// Campaign atlas over the cover position: six charts as mini-maps,
 // owned upgrades and the next 1-of-3 offer — the campaign's breadth
 // in one frame, live board behind it.
 export function atlasShotState() {

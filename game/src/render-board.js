@@ -21,10 +21,10 @@ function unitFigure(unit, state) {
   const cls = classOf(unit.kind);
   const selected = unit.id === state.selectedId;
   const spent = unit.side === 'hero' && !unit.moveLeft && !unit.actLeft;
-  return `<div class="unit ${unit.side}${selected ? ' selected' : ''}${spent ? ' spent' : ''}"
+  return `<div class="unit ${unit.side}${unit.kind === 'leviathan' ? ' boss' : ''}${selected ? ' selected' : ''}${spent ? ' spent' : ''}"
       title="${unit.name} — HP ${unit.hp}/${unit.maxHp}">
     <span class="unit-icon">${iconSvg(unit.kind, cls.color)}</span>
-    <span class="unit-tag" style="border-color:${cls.color}">${unit.name.slice(0, 4).toUpperCase()}</span>
+    <span class="unit-tag" style="border-color:${cls.color}">${unit.kind === 'leviathan' ? 'LEVIATHAN' : unit.name.slice(0, 4).toUpperCase()}</span>
     ${hpBar(unit)}
     ${unit.side === 'hero' ? `<span class="ap-pips">${unit.moveLeft ? '●' : '○'}${unit.actLeft ? '●' : '○'}</span>` : ''}
   </div>`;
@@ -39,6 +39,7 @@ export function renderBoard(state, map, ui) {
   for (const foe of state.enemies) {
     if (foe.hp <= 0 || !foe.tele) continue;
     if (foe.tele.target) teleTargets.set(key(foe.tele.target.x, foe.tele.target.y), foe);
+    for (const t of foe.tele.splash || []) teleTargets.set(key(t.x, t.y), foe);
     if (foe.tele.dest.x !== foe.x || foe.tele.dest.y !== foe.y) {
       teleDests.set(key(foe.tele.dest.x, foe.tele.dest.y), foe);
     }

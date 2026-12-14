@@ -41,6 +41,12 @@ const PATHS = {
     <path d="M18 40 L30 14 L38 18 L28 42 Z" fill="currentColor" fill-opacity="0.3" stroke-width="3" stroke-linejoin="round"/>
     <circle cx="36" cy="9" r="4" fill="none" stroke-width="3"/>
     <path d="M12 43 H40 M16 43 L20 36 M34 43 L30 36" fill="none" stroke-width="3.2" stroke-linecap="round"/>`,
+  leviathan: `
+    <path d="M4 30 Q12 18 20 28 T36 28 T46 24 L44 38 Q34 44 24 40 Q10 44 4 38 Z" fill="currentColor" fill-opacity="0.4" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M8 22 Q14 8 26 10 Q38 12 40 22" fill="none" stroke-width="3.4" stroke-linecap="round"/>
+    <circle cx="24" cy="24" r="5" fill="none" stroke-width="3"/>
+    <circle cx="24" cy="24" r="2" fill="currentColor" stroke="none"/>
+    <path d="M14 36 L18 41 M24 38 L28 43 M34 36 L38 41" fill="none" stroke-width="2.8" stroke-linecap="round"/>`,
   lighthouse: `
     <path d="M19 44 L22 18 H26 L29 44 Z" fill="currentColor" fill-opacity="0.85" stroke="none"/>
     <path d="M17 30 H31 M18.5 37 H29.5" stroke="#123" stroke-width="2.6"/>

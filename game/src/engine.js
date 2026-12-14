@@ -267,7 +267,9 @@ export function attackPreview(state, unit, foe) {
     ? `${unit.name} has already acted this turn`
     : shotFailure(mapOf(state), unit, foe.x, foe.y);
   let push = null;
-  if (unit.kind === 'warden') {
+  if (unit.kind === 'warden' && foe.kind === 'leviathan') {
+    push = { ok: false, reason: 'shove fails — the Leviathan is anchored to the reef; damage still lands' };
+  } else if (unit.kind === 'warden') {
     const dx = Math.sign(foe.x - unit.x);
     const dy = Math.sign(foe.y - unit.y);
     const px = foe.x + dx;
@@ -326,6 +328,11 @@ export function lockBeacon(state, unit) {
   else { unit.moveLeft = false; unit.actLeft = false; }
   emit(state, 'lock', { unitId: unit.id, lightId: light.id, x: light.x, y: light.y });
   pushLog(state, `Beacon ${light.id} lit by ${unit.name} (${lockedCount(state)}/${state.lighthouses.length}).`, 'good');
+  const boss = state.enemies.find((e) => e.kind === 'leviathan' && e.hp > 0);
+  if (boss) {
+    const burned = applyDamage(state, boss, 8, `beacon ${light.id}'s light`);
+    pushLog(state, `Beacon light burns the Leviathan for ${burned} — ${Math.max(0, boss.hp)}/${boss.maxHp} HP left.`, 'good');
+  }
   // A lit beacon holds the tide: +1 turn on the current phase, once per
   // tide cycle. A second token waits for the next low tide.
   if (!state.holdUsedCycle) {
@@ -385,7 +392,19 @@ export function declareTelegraphs(state) {
   const reserved = new Set();
   for (const foe of state.enemies) {
     if (foe.hp <= 0) { foe.tele = null; continue; }
-    const target = nearestHero(state, foe);
+    let target = nearestHero(state, foe);
+    if (foe.kind === 'leviathan' && target) {
+      // The boss aims its cross where the crew clusters: the hero tile
+      // whose splash catches the most cartographers (ties: nearest).
+      const heroes = state.units.filter((u) => u.hp > 0);
+      const victimsAt = (h) => heroes.filter(
+        (u) => manhattan(u.x, u.y, h.x, h.y) <= 1,
+      ).length;
+      target = [...heroes].sort((a, b) =>
+        victimsAt(b) - victimsAt(a)
+        || manhattan(foe.x, foe.y, a.x, a.y) - manhattan(foe.x, foe.y, b.x, b.y)
+        || a.y - b.y || a.x - b.x)[0];
+    }
     if (!target) { foe.tele = { dest: { x: foe.x, y: foe.y }, target: null }; continue; }
     const blocked = (x, y) => {
       const u = unitAt(state, x, y);
@@ -430,7 +449,14 @@ export function declareTelegraphs(state) {
     const strike = canShootTile(map, { ...foe, x: dest.x, y: dest.y }, target.x, target.y)
       ? { x: target.x, y: target.y }
       : null;
-    foe.tele = { dest: { x: dest.x, y: dest.y }, target: strike };
+    // The Leviathan's strike splashes the marked tile and every
+    // orthogonal neighbour — the whole cross is declared a turn ahead.
+    const splash = strike && foe.kind === 'leviathan'
+      ? [strike, { x: strike.x + 1, y: strike.y }, { x: strike.x - 1, y: strike.y },
+         { x: strike.x, y: strike.y + 1 }, { x: strike.x, y: strike.y - 1 }]
+        .filter((t) => t.x >= 0 && t.y >= 0 && t.x < map.rows[0].length && t.y < map.rows.length)
+      : null;
+    foe.tele = { dest: { x: dest.x, y: dest.y }, target: strike, splash };
   }
 }
 
@@ -467,8 +493,20 @@ export function executeTelegraph(state, foe) {
     emit(state, 'fizzle', { unitId: foe.id, x: target.x, y: target.y });
     return;
   }
-  const victim = state.units.find((u) => u.hp > 0 && u.x === target.x && u.y === target.y);
+  const splashTiles = foe.tele.splash || [target];
+  const victims = state.units.filter(
+    (u) => u.hp > 0 && splashTiles.some((t) => t.x === u.x && t.y === u.y),
+  );
   emit(state, 'foeattack', { unitId: foe.id, x: target.x, y: target.y });
+  if (foe.kind === 'leviathan' && victims.length > 1) {
+    for (const v of victims) {
+      const d = positionalDamage(state, foe, v);
+      const dealt = applyDamage(state, v, d.total, foe.name);
+      pushLog(state, `Leviathan cross-splash hits ${v.name} for ${dealt} — ${v.name} ${Math.max(0, v.hp)}/${v.maxHp} HP.`, 'bad');
+    }
+    return;
+  }
+  const victim = victims[0] || null;
   if (!victim) {
     pushLog(state, `${foe.name} strikes the marked tile ${target.x},${target.y} — empty. Stepping off a telegraph works.`, 'good');
     emit(state, 'miss', { unitId: foe.id, x: target.x, y: target.y });
@@ -566,7 +604,8 @@ export function endPlayerTurn(state) {
 
 export function checkEnd(state) {
   if (state.status !== 'playing') return true;
-  if (lockedCount(state) === state.lighthouses.length) {
+  const bossAlive = state.enemies.some((e) => e.kind === 'leviathan' && e.hp > 0);
+  if (lockedCount(state) === state.lighthouses.length && !bossAlive) {
     state.status = 'won';
     pushLog(state, `All ${state.lighthouses.length} beacons lit on turn ${state.turn} — map complete.`, 'good');
     emit(state, 'end', { status: 'won' });
@@ -591,6 +630,8 @@ export function scoreBreakdown(state) {
     { label: `Beacons lit ${lit}/${state.lighthouses.length}`, value: lit * 1000 },
     { label: `Crew standing ${survivors}/4`, value: survivors * 150 },
   ];
+  const boss = state.enemies.find((e) => e.kind === 'leviathan');
+  if (boss && boss.hp <= 0) rows.push({ label: 'Leviathan routed', value: 1500 });
   if (won) rows.push({ label: `Speed bonus (${state.turnLimit} − turn ${state.turn}) × 50`, value: (state.turnLimit - state.turn) * 50 });
   rows.push({ label: `Damage taken ${state.damageTaken} × −25`, value: -25 * state.damageTaken });
   const total = Math.max(0, rows.reduce((sum, r) => sum + r.value, 0));
@@ -617,7 +658,7 @@ export function deterministicDump(state) {
     id: u.id, kind: u.kind, x: u.x, y: u.y, hp: u.hp,
     moveLeft: u.moveLeft, actLeft: u.actLeft,
     telegraph: u.tele
-      ? { dest: u.tele.dest, target: u.tele.target }
+      ? { dest: u.tele.dest, target: u.tele.target, splash: u.tele.splash || null }
       : null,
   });
   return {

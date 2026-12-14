@@ -12,6 +12,18 @@ import { iconSvg } from './icons.js';
 import { MAPS, chartIndex, mapTabLabel, nextMapId, phaseById } from './maps.js';
 import { upgradeById, upgradeOffer } from './upgrades.js';
 
+function bossOf(state) {
+  return state.enemies.find((e) => e.kind === 'leviathan') || null;
+}
+
+function bossObjective(state, lit) {
+  const boss = bossOf(state);
+  if (!boss) return `<strong>Objective: light all ${state.lighthouses.length} beacons — ${lit} lit</strong>
+      <span>Defeat or shove each guard, then lock the beacon.</span>`;
+  return `<strong>⚠ BOSS: light ${state.lighthouses.length} beacons (−8 burn each) + rout the Leviathan — ${lit} lit, ${Math.max(0, boss.hp)}/${boss.maxHp} HP</strong>
+      <span>Anchored, cannot be shoved. ✕ cross-splash: marked tile + neighbours, 4 dmg — never cluster.</span>`;
+}
+
 export function renderHeader(state, map) {
   const phase = phaseById(state.phaseId);
   const lit = lockedCount(state);
@@ -22,8 +34,8 @@ export function renderHeader(state, map) {
       <p>${map.name} · ${map.subtitle}</p>
     </div>
     <div class="objective">
-      <strong>Objective: light all ${state.lighthouses.length} beacons — ${lit} lit</strong>
-      <span>Defeat or shove each guard, then lock the beacon. Map ends turn ${state.turnLimit}. Chart ${chartIndex(state.mapId) + 1}/5 of the campaign.</span>
+      ${bossObjective(state, lit)}
+      <span>Map ends turn ${state.turnLimit}. Chart ${chartIndex(state.mapId) + 1}/${MAPS.length} of the campaign.</span>
     </div>
     <div class="turn-clock">
       <strong>Turn ${Math.min(state.turn, state.turnLimit)}/${state.turnLimit}</strong>
@@ -56,33 +68,34 @@ export function renderTurnOrder(state) {
     return `<span class="order-chip hero ${stateClass}${u.id === state.selectedId ? ' active' : ''}" title="${u.name}">
       ${iconSvg(u.kind, cls.color)}<b>${u.name.slice(0, 4).toUpperCase()}</b></span>`;
   }).join('');
-  const foeChips = state.enemies.map((u) => {
-    const cls = classOf(u.kind);
-    return `<span class="order-chip foe ${u.hp <= 0 ? 'down' : ''}" title="${u.name} executes its telegraph in this order">
-      ${iconSvg(u.kind, cls.color)}<b>${u.name.slice(0, 4).toUpperCase()}</b></span>`;
-  }).join('');
   return `<div class="turn-order" aria-label="Turn order">
     <span class="order-label">YOUR CREW — any order</span>${heroChips}
-    <span class="order-arrow">➜ then foes strike their ✕ tiles</span>${foeChips}</div>`;
+    <span class="order-arrow">➜ then foes strike their ✕ tiles</span></div>`;
 }
 
 // Every foe's declared intent in one glance: where it moves, whose
 // tile it strikes, and the exact damage if that hero stays put.
 export function renderFoeIntents(state) {
-  const rows = state.enemies.filter((e) => e.hp > 0 && e.tele).map((foe) => {
+  const alive = state.enemies.filter((e) => e.hp > 0 && e.tele);
+  const strikers = alive.filter((e) => e.tele.target)
+    .sort((a, b) => (b.kind === 'leviathan') - (a.kind === 'leviathan'));
+  const shown = strikers.slice(0, 5);
+  const rows = shown.map((foe) => {
     const cls = classOf(foe.kind);
-    const victim = foe.tele.target ? unitAt(state, foe.tele.target.x, foe.tele.target.y) : null;
-    const strike = foe.tele.target
-      ? `✕ ${foe.tele.target.x},${foe.tele.target.y}${victim && victim.side === 'hero'
-        ? ` <b>${victim.name.slice(0, 4).toUpperCase()} −${positionalDamage(state, foe, victim).total}</b>` : ' (empty)'}`
-      : 'no strike';
-    const move = foe.tele.dest.x === foe.x && foe.tele.dest.y === foe.y
-      ? 'holds' : `➤ ${foe.tele.dest.x},${foe.tele.dest.y}`;
-    return `<span class="intent-chip" title="${foe.name} HP ${foe.hp}/${foe.maxHp}">
-      ${iconSvg(foe.kind, cls.color)}<b>${foe.name.slice(0, 4).toUpperCase()} ${foe.hp}♥</b> ${move} ${strike}</span>`;
+    const tiles = foe.tele.splash || [foe.tele.target];
+    const victims = state.units.filter(
+      (u) => u.hp > 0 && tiles.some((t) => t.x === u.x && t.y === u.y),
+    );
+    const hit = victims.length
+      ? victims.map((v) => `<b>${v.name.slice(0, 4).toUpperCase()} −${positionalDamage(state, foe, v).total}</b>`).join(' ')
+      : '(empty — step off works)';
+    const cross = foe.tele.splash ? ' ✕CROSS' : ' ✕';
+    return `<span class="intent-chip${foe.kind === 'leviathan' ? ' boss' : ''}" title="${foe.name} HP ${foe.hp}/${foe.maxHp}">
+      ${iconSvg(foe.kind, cls.color)}<b>${foe.name.toUpperCase()} ${foe.hp}♥</b>${cross} ${hit}</span>`;
   }).join('');
+  const holding = alive.length - shown.length;
   return `<div class="foe-intents" aria-label="Enemy intents">
-    <span class="order-label">FOE INTENT — step off the ✕</span>${rows}</div>`;
+    <span class="order-label">FOE INTENT — step off the ✕</span>${rows}${holding > 0 ? `<span class="intent-chip holding">+${holding} holding / no strike</span>` : ''}</div>`;
 }
 
 export function renderUpgradeStrip(state) {
@@ -97,12 +110,13 @@ export function renderUpgradeStrip(state) {
 export function renderCrewCards(state) {
   return `<div class="crew-cards">${state.units.map((u) => {
     const cls = classOf(u.kind);
+    const pct = Math.max(0, Math.round((u.hp / u.maxHp) * 100));
     return `<button type="button" class="crew-card${u.id === state.selectedId ? ' active' : ''}${u.hp <= 0 ? ' down' : ''}"
         data-select="${u.id}" ${u.hp <= 0 ? 'disabled' : ''}>
       <span class="crew-icon">${iconSvg(u.kind, cls.color)}</span>
-      <span class="crew-text"><b>${u.name}</b>
-      <small>move ${u.move} · rng ${rangeLabel(cls)} · dmg ${u.dmg}${cls.counter ? ` (+1 vs ${classOf(cls.counter).name})` : ''}</small>
-      <small>HP ${Math.max(0, u.hp)}/${u.maxHp} · ${u.moveLeft ? '● move' : '○ move'} ${u.actLeft ? '● act' : '○ act'} · ${cls.ability}</small></span>
+      <span class="crew-text"><b>${u.name}</b> <span class="crew-hp">HP ${Math.max(0, u.hp)}/${u.maxHp}</span>
+      <span class="crew-bar"><i style="width:${pct}%;background:${cls.color}"></i></span>
+      <small>${u.moveLeft ? '● move' : '○ move'} ${u.actLeft ? '● act' : '○ act'} · ${cls.ability} · dmg ${u.dmg}</small></span>
     </button>`;
   }).join('')}</div>`;
 }
@@ -148,14 +162,21 @@ function uiMutedLabel() {
 }
 
 export function renderLog(state) {
-  const rows = state.log.slice(-3).map(
+  const rows = state.log.slice(-2).map(
     (entry) => `<p class="log-${entry.tone || 'plain'}"><b>T${entry.turn}</b> ${entry.text}</p>`,
   ).join('');
   return `<section class="log" aria-label="Event log">${rows}</section>`;
 }
 
 export function renderBeaconStrip(state) {
-  return `<div class="beacon-strip">${state.lighthouses.map((l) => {
+  const boss = bossOf(state);
+  const bossBar = boss ? `<div class="boss-bar">
+      <span class="boss-name">⚠ LEVIATHAN</span>
+      <span class="boss-track"><i style="width:${Math.max(0, Math.round((boss.hp / boss.maxHp) * 100))}%"></i></span>
+      <b>${Math.max(0, boss.hp)}/${boss.maxHp} HP</b>
+      <span class="boss-note">${boss.hp > 0 ? `next beacon burn −8 → ${Math.max(0, boss.hp - 8)}` : 'ROUTED ✓'}</span>
+    </div>` : '';
+  return `${bossBar}<div class="beacon-strip">${state.lighthouses.map((l) => {
     const contested = !l.locked && lighthouseContested(state, l);
     return `<span class="beacon-chip ${l.locked ? 'lit' : contested ? 'contested' : ''}">
       Beacon ${l.id} ${l.locked ? '✓ LIT' : contested ? '⚠ CONTESTED' : '○ dark'}</span>`;
@@ -181,7 +202,7 @@ export function renderEndSheet(state, map) {
     </div>` : ''}
     <div class="end-buttons">
       ${won && nextMapId(state.mapId) ? `<button type="button" data-map="${nextMapId(state.mapId)}">Next chart ➜</button>` : ''}
-      ${won && !nextMapId(state.mapId) ? '<span class="campaign-done">🏆 Campaign complete — all 5 charts lit.</span>' : ''}
+      ${won && !nextMapId(state.mapId) ? '<span class="campaign-done">🏆 Campaign complete — all ${MAPS.length} charts lit, Leviathan routed.</span>' : ''}
       <button type="button" data-action="restart">↻ Replay this chart</button>
     </div>
   </div>`;
@@ -206,7 +227,7 @@ export function renderAtlas(state) {
   const owned = (state.upgrades || []).map(upgradeById).filter(Boolean);
   const offer = upgradeOffer(chartIndex(state.mapId), state.upgrades);
   return `<div class="atlas-sheet" role="dialog" aria-label="Campaign atlas">
-    <h2>🗺 Campaign atlas — 5 charts, one crew</h2>
+    <h2>🗺 Campaign atlas — ${MAPS.length} charts, one crew, one boss</h2>
     <p>Light every beacon before the chart ends. Win a chart, pick <b>1 of 3 upgrades</b>,
     and it stays for every later chart. Campaign score so far: <b>${state.campaignScore || 0}</b>.</p>
     <div class="atlas-grid">${cards}</div>
@@ -230,7 +251,7 @@ export function renderHelp(map) {
       Hatched tiles flood next phase. Floodwater shoves anyone caught to dry ground for +1 damage.</li>
       <li><b>Counters + position.</b> Ranger +1 vs Spitter, Warden +1 vs Skitter, Tidecaller +1 vs Bulwark — and foes counter back.
       Striking down from high ground is +1; an ally beside your target adds +1 crossfire. Foes earn both too.</li>
-      <li><b>Campaign.</b> Five charts in order; win one and pick 1 of 3 upgrades (Swift Boots, Sharp Charts, Tide Charm…)
+      <li><b>Campaign.</b> Six charts in order, ending in a boss chart: the Leviathan (30 HP, anchored, ✕ cross-splash for 4) burns −8 per beacon lit, so three burns (24) plus 6 strike damage rout it. Win a chart and win one and pick 1 of 3 upgrades (Swift Boots, Sharp Charts, Tide Charm…)
       that stay for every later chart. The atlas (🗺) shows the whole campaign.</li>
       <li><b>Locking.</b> Surveyor locks in one action; anyone else needs a full turn on the beacon.
       Each lit beacon holds the current phase +1 turn, once per tide cycle.</li>

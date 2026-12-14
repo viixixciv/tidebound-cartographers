@@ -202,12 +202,51 @@ export const DELTA_MAP = {
     'Falling water opens the delta, then the cycle turns. Three east-shore beacons, each guard countering a different cartographer.',
 };
 
-export const MAPS = [TUTORIAL_MAP, STANDARD_MAP, GALE_MAP, DELTA_MAP, EXTREME_MAP];
+// The boss chart: the Leviathan anchors beside beacon B. Lighting a
+// beacon burns it for 8; three burns deal 24 of its 30 HP, so the crew
+// must also land 6 points of strikes — while its cross-splash telegraph
+// punishes clustering around it.
+export const BOSS_MAP = {
+  id: 'leviathan',
+  name: "The Leviathan's Chart",
+  subtitle: 'BOSS chart · 8×8 · light 3 beacons (−8 burn each) + rout the Leviathan · 12 turns',
+  turnLimit: 12,
+  startPhase: 'low',
+  startTimer: 2,
+  rows: [
+    'HHMLMHHH',
+    'HHMLMHLM',
+    'MHMLHMLL',
+    'MMLLMMLH',
+    'HHLLLHMH',
+    'HHLMMMLM',
+    'MMMLLHML',
+    'MLLMHMHH',
+  ],
+  spawns: { surveyor: [0, 4], warden: [1, 4], ranger: [0, 5], tidecaller: [1, 5] },
+  lighthouses: [
+    { id: 'A', x: 6, y: 0 },
+    { id: 'B', x: 5, y: 4 },
+    { id: 'C', x: 6, y: 7 },
+  ],
+  enemies: [
+    { kind: 'leviathan', x: 6, y: 4 },
+    { kind: 'skitter', x: 7, y: 0 },
+    { kind: 'spitter', x: 6, y: 6 },
+    { kind: 'lancer', x: 3, y: 3 },
+    { kind: 'mortar', x: 6, y: 2 },
+    { kind: 'skitter', x: 7, y: 7 },
+  ],
+  briefing:
+    'The Leviathan guards beacon B and cannot be shoved. Light beacons to burn it (−8 each), land 6 more damage in strikes, and never cluster inside its ✕ cross-splash.',
+};
+
+export const MAPS = [TUTORIAL_MAP, STANDARD_MAP, GALE_MAP, DELTA_MAP, EXTREME_MAP, BOSS_MAP];
 
 // Short tab label per chart, in campaign order.
 export function mapTabLabel(map, index) {
   const size = `${map.rows[0].length}×${map.rows.length}`;
-  const word = { tutorial: 'Tutorial', standard: 'Standard', gale: 'Gale', delta: 'Delta', extreme: 'Extreme' }[map.id];
+  const word = { tutorial: 'Tutorial', standard: 'Standard', gale: 'Gale', delta: 'Delta', extreme: 'Extreme', leviathan: 'BOSS' }[map.id];
   return `${index + 1} · ${word} ${size}`;
 }
 

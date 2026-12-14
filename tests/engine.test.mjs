@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  announceTideShift, attackHero, attackPreview, canLock, createGame,
+  announceTideShift, attackHero, attackPreview, canLock, checkEnd, createGame,
+  declareTelegraphs,
   deterministicDump, endPlayerTurn, heroReachable, lighthouseContested,
   lockBeacon, lockedCount, moveHero, positionalDamage, scoreBreakdown,
 } from '../game/src/engine.js';
@@ -175,8 +176,8 @@ test('idle crew loses: the chart ends and foes punish standing still', () => {
   assert.equal(s.status, 'lost');
 });
 
-test('all five campaign charts initialise legally, guards contesting', () => {
-  assert.equal(MAPS.length, 5);
+test('all six campaign charts initialise legally, guards contesting', () => {
+  assert.equal(MAPS.length, 6);
   for (const map of MAPS) {
     const s = createGame(map.id);
     assert.equal(s.units.length, 4);
@@ -209,4 +210,41 @@ test('campaign upgrades apply and offers skip owned ones', () => {
   const offer = upgradeOffer(1, ['swift-boots']);
   assert.equal(offer.length, 3);
   assert.ok(offer.every((u) => u.id !== 'swift-boots'));
+});
+
+test('leviathan boss: beacon burn, anchored shove, cross-splash, win gate', () => {
+  const s = createGame('leviathan');
+  const boss = s.enemies.find((e) => e.kind === 'leviathan');
+  const surveyor = s.units.find((u) => u.kind === 'surveyor');
+  const warden = s.units.find((u) => u.kind === 'warden');
+  assert.equal(boss.hp, 30);
+  // Anchored: Warden strike preview refuses the shove.
+  warden.x = 5; warden.y = 4;
+  const p = attackPreview(s, warden, boss);
+  assert.equal(p.push.ok, false);
+  assert.match(p.push.reason, /anchored/);
+  // Beacon burn: light A, boss 30 -> 22.
+  surveyor.x = 6; surveyor.y = 0;
+  s.enemies.find((e) => e.kind === 'skitter').x = 0;
+  s.enemies.find((e) => e.kind === 'skitter').y = 0;
+  assert.equal(lockBeacon(s, surveyor).ok, true);
+  assert.equal(boss.hp, 22);
+  // Cross-splash telegraph covers target + orthogonal neighbours.
+  surveyor.x = 5; surveyor.y = 5;
+  const ranger = s.units.find((u) => u.kind === 'ranger');
+  ranger.x = 6; ranger.y = 3;
+  declareTelegraphs(s);
+  assert.ok(boss.tele.splash.length >= 4);
+  const hpBefore = s.units.map((u) => u.hp);
+  endPlayerTurn(s);
+  const hurt = s.units.filter((u, i) => u.hp < hpBefore[i]);
+  assert.ok(hurt.length >= 2, 'cross-splash hurts clustered crew');
+  // Win gate: all beacons lit is not enough while the boss lives.
+  const s2 = createGame('leviathan');
+  s2.lighthouses.forEach((l) => { l.locked = true; });
+  checkEnd(s2);
+  assert.equal(s2.status, 'playing');
+  s2.enemies.find((e) => e.kind === 'leviathan').hp = 0;
+  checkEnd(s2);
+  assert.equal(s2.status, 'won');
 });

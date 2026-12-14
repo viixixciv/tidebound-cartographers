@@ -322,3 +322,49 @@ button { font-family: inherit; cursor: pointer; }
 .mini.elev-H { background: #e0c98d; } .mini.elev-M { background: #8fb996; } .mini.elev-L { background: #c9ae72; }
 .mini-light { background: #ffd166 !important; font-weight: bold; }
 .mini-foe { color: #b91c1c; font-weight: bold; }
+
+/* ---- v3: boss bar + thumbnail-readable panels ---- */
+.boss-bar {
+  display: flex; align-items: center; gap: 10px;
+  background: linear-gradient(90deg, #450a0a, #7f1d1d);
+  border: 2px solid #ff3860; border-radius: 11px; padding: 5px 12px;
+  color: #ffe4e4;
+}
+.boss-name { font-size: 19px; font-weight: bold; letter-spacing: 1px; color: #fda4af; white-space: nowrap; }
+.boss-track { flex: 1; height: 16px; background: rgba(0,0,0,.55); border-radius: 8px; overflow: hidden; border: 1px solid #ff3860; }
+.boss-track i { display: block; height: 100%; background: linear-gradient(90deg, #ff3860, #f59e0b); }
+.boss-bar b { font-size: 18px; white-space: nowrap; }
+.boss-note { font-size: 13px; color: #fecdd3; white-space: nowrap; }
+.intent-chip { font-size: 13px; padding: 2px 8px 2px 3px; }
+.intent-chip svg { width: 20px; height: 20px; }
+.intent-chip.boss { border-color: #ff3860; background: rgba(69,10,10,.9); font-size: 14px; }
+.intent-chip.holding { opacity: .75; }
+.crew-text b { font-size: 16px; }
+.crew-hp { font-size: 13px; font-weight: bold; color: #7f1d1d; }
+.crew-bar { display: block; height: 6px; background: rgba(23,48,60,.18); border-radius: 3px; overflow: hidden; margin: 1px 0; }
+.crew-bar i { display: block; height: 100%; }
+.crew-text small { font-size: 12.5px; }
+.preview h2 { font-size: 18px; }
+.preview p { font-size: 13.5px; }
+.unit.boss .unit-icon svg { width: 52px; height: 52px; filter: drop-shadow(0 0 7px rgba(255,56,96,.85)); }
+.unit.boss .unit-tag { font-size: 10px; background: #450a0a; color: #fda4af; }
+.objective strong { font-size: 16.5px; line-height: 1.25; }
+
+/* v3 compression: whole frame incl. legend/tabs inside 1280x720 */
+.side { gap: 3px; }
+.boss-bar { padding: 3px 12px; }
+.boss-name { font-size: 17px; } .boss-track { height: 13px; } .boss-bar b { font-size: 16px; }
+.crew-card { padding: 1px 9px; } .crew-icon svg { width: 26px; height: 26px; }
+.preview { min-height: 0; padding: 3px 13px; }
+.preview p { font-size: 12.5px; line-height: 1.22; }
+.log { min-height: 0; padding: 2px 11px; }
+.log p { font-size: 11.5px; }
+.unit.boss .unit-icon svg { width: 44px; height: 44px; }
+.objective { padding: 2px 14px; }
+.objective strong { font-size: 15px; }
+.objective span { font-size: 12px; }
+.turn-order, .foe-intents, .upgrade-strip { padding: 2px 8px; }
+.actions button, .map-tabs button { padding: 2px 10px; }
+.legend { font-size: 11px; margin-top: 1px; }
+.map-tabs { margin-top: 2px; }
+.tile { height: 47px; }

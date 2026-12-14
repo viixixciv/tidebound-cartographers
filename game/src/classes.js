@@ -1,4 +1,4 @@
-// classes.js — the nine unit classes: four cartographers, five reef foes.
+// classes.js — ten unit classes: four cartographers, five reef foes, one boss.
 // Counter pairs deal +1 damage, in both directions, and are named in the
 // preview panel before any blow lands.
 
@@ -49,6 +49,11 @@ export const FOE_CLASSES = {
     kind: 'mortar', name: 'Mortar', glyph: '✸', color: '#fbbf24',
     move: 1, rangeMin: 3, rangeMax: 4, hp: 4, dmg: 2, counter: 'warden',
     role: 'Brine mortar, range 3–4. Dead zone up close. +1 vs Warden.',
+  },
+  leviathan: {
+    kind: 'leviathan', name: 'Leviathan', glyph: '≋', color: '#ff3860',
+    move: 0, rangeMin: 1, rangeMax: 2, hp: 30, dmg: 4, counter: null, boss: true,
+    role: 'BOSS — anchored to the reef (never moves, cannot be shoved), tentacle range 2. Its telegraphed strike splashes the ✕ tile plus every orthogonal neighbour for 4. Each beacon lit burns it for 8. Rout it AND light every beacon.',
   },
   bulwark: {
     kind: 'bulwark', name: 'Bulwark', glyph: '⬟', color: '#ff6b81',

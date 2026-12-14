@@ -17,9 +17,9 @@ panel lists every declared strike and its exact damage. Positioning is
 damage: striking down from high ground is +1, an ally beside your
 target adds +1 crossfire, and counter pairs add +1 — every bonus named
 in the preview before a blow lands, foes earning the same bonuses.
-Five hand-charted maps in campaign order (tutorial 6×6, standard,
-gale with four beacons, silt delta, extreme rising-tide), nine classes
-(five foe kinds including lancer and brine mortar), and a chartwright
+Six hand-charted maps in campaign order (tutorial 6×6, standard,
+gale with four beacons, silt delta, extreme rising-tide, and a boss
+chart), ten classes (five foe kinds plus the Leviathan boss), and a chartwright
 upgrade choice after every won chart — pick 1 of 3, it stays for every
 later chart. Undo, synthesized sound, keyboard + mouse, fully offline
 static files.
@@ -52,9 +52,15 @@ node --test tests/engine.test.mjs
   Spitter→Surveyor, Bulwark→Warden, Lancer→Ranger, Mortar→Warden).
 - Positional damage: +1 striking down from high ground, +1 crossfire
   when an ally stands beside the target — both sides earn both.
-- Campaign: five charts; after each win pick 1 of 3 upgrades (Swift
+- Boss chart: the Leviathan (30 HP) anchors beside beacon B — it never
+  moves and cannot be shoved, its telegraphed ✕ cross-splash hits the
+  marked tile plus every orthogonal neighbour for 4 (aimed at your
+  tightest cluster), and each beacon lit burns it for 8. Three burns
+  deal 24, so land 6 more damage in strikes; win needs every beacon
+  lit AND the Leviathan routed (+1500 score).
+- Campaign: six charts; after each win pick 1 of 3 upgrades (Swift
   Boots, Sharp Charts, Tide Charm, Iron Rations, Long Lens, Warden
-  Plate) that persist into later charts. The atlas shows all five.
+  Plate) that persist into later charts. The atlas shows all six.
 - Score per map: 1000 per beacon + 150 per crew standing
   + 50 per turn to spare on a win − 25 per damage taken, floored at 0.
 - Keys: click, or arrows/WASD + Enter · Tab next crew · 1–4 select ·
@@ -63,8 +69,8 @@ node --test tests/engine.test.mjs
 ## Layout
 
 - `game/index.html` + `game/styles.css` — page, board, HUD
-- `game/src/maps.js` — the five campaign charts and the tide calendar
-- `game/src/classes.js` — nine classes and counter pairs
+- `game/src/maps.js` — the six campaign charts and the tide calendar
+- `game/src/classes.js` — ten classes and counter pairs
 - `game/src/upgrades.js` — six chartwright upgrades, 1-of-3 offers
 - `game/src/pathfinding.js` — BFS movement and line of sight
 - `game/src/engine.js` — turn flow, telegraphs, flood, locks, scoring,

@@ -41,7 +41,7 @@ export function buildPreview(state, map, hover) {
   if (lightHere && !lightHere.locked) {
     lines.push(lockWhy
       ? `Lock beacon ${lightHere.id}: ✕ ${lockWhy}`
-      : `Lock beacon ${lightHere.id}: ✓ ready — press L or the Lock button. Lighting it holds the tide +1 turn.`);
+      : `Lock beacon ${lightHere.id}: ✓ ready — press L or the Lock button. Lighting it holds the tide +1 turn${state.enemies.some((e) => e.kind === 'leviathan' && e.hp > 0) ? ' and burns the Leviathan for 8' : ''}.`);
   }
   if (unit.kind === 'tidecaller') {
     const why = tideShiftFailure(state, unit);
