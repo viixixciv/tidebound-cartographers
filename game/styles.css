@@ -368,3 +368,36 @@ button { font-family: inherit; cursor: pointer; }
 .legend { font-size: 11px; margin-top: 1px; }
 .map-tabs { margin-top: 2px; }
 .tile { height: 47px; }
+
+/* v3.1 footer fix: boss frame (12-turn tide strip + boss bar) pushed the
+   keys hint below the 720px fold. Vertical compression only — no
+   mechanics, constants, or copy changes — so legend + tabs + keys hint
+   sit inside 1280x720 with margin on every chart. */
+body { padding-top: 0; }
+.title-block h1 { font-size: 20px; }
+.title-block p { font-size: 12px; margin-top: 2px; }
+.objective { padding: 1px 14px; }
+.objective strong { font-size: 14.5px; line-height: 1.15; }
+.objective span { font-size: 11.5px; line-height: 1.15; }
+.tide-timeline { margin: 2px 0; }
+.tide-cell { padding: 0; font-size: 10px; line-height: 1.1; }
+.tide-cell i { font-size: 11px; }
+.side { gap: 2px; }
+.beacon-chip { font-size: 13px; padding: 1px; }
+.intent-chip { font-size: 12px; padding: 1px 6px 1px 2px; }
+.intent-chip svg { width: 17px; height: 17px; }
+.intent-chip.boss { font-size: 13px; }
+.upgrade-chip { font-size: 11.5px; padding: 0 7px; }
+.crew-icon svg { width: 22px; height: 22px; }
+.crew-text { line-height: 1.15; }
+.crew-text b { font-size: 15px; }
+.crew-hp { font-size: 12px; }
+.crew-text small { font-size: 11.5px; }
+.preview h2 { font-size: 16px; }
+.preview p { font-size: 12px; line-height: 1.18; }
+.actions button, .map-tabs button { padding: 2px 9px; font-size: 12.5px; }
+.log p { font-size: 11px; line-height: 1.18; }
+.legend { font-size: 10.5px; }
+.legend .sw { width: 13px; height: 13px; }
+.keys { margin-top: 2px; font-size: 11px; line-height: 1.2; }
+.tile { height: 45px; }
